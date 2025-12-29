@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>QR 1 – Telefon Adabı</title>
+  <style>
+    :root { --bg:#0b1220; --card:#121b2f; --text:#e8eefc; --muted:#b8c3e6; --ok:#3ddc97; --bad:#ff5c7a; --line:#243255; }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 20% 0%, #16244a 0%, var(--bg) 45%, #070b14 100%);
+      color:var(--text);
+    }
+    .wrap{max-width:920px;margin:0 auto;padding:18px}
+    .top{
+      display:flex; gap:12px; align-items:stretch; flex-wrap:wrap;
+    }
+    .badge{
+      background: linear-gradient(180deg,#1a2750,#121b2f);
+      border:1px solid var(--line);
+      padding:12px 14px; border-radius:14px; flex:1;
+      min-width:260px;
+    }
+    .badge h1{font-size:18px;margin:0 0 6px}
+    .badge p{margin:0;color:var(--muted);line-height:1.4}
+    .gold{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+    }
+    .gold strong{font-size:20px}
+    .btn{
+      cursor:pointer; border:1px solid var(--line); background:#0f1730; color:var(--text);
+      padding:10px 12px; border-radius:12px; font-weight:600;
+    }
+    .btn:hover{filter:brightness(1.08)}
+    .btn:disabled{opacity:.55; cursor:not-allowed}
+    .main{
+      margin-top:12px; background:linear-gradient(180deg,#121b2f,#0e1528);
+      border:1px solid var(--line); border-radius:16px; padding:16px;
+    }
+    .row{display:flex; gap:12px; flex-wrap:wrap}
+    .col{flex:1; min-width:280px}
+    .card{
+      background:rgba(255,255,255,.03);
+      border:1px solid var(--line);
+      border-radius:14px; padding:14px;
+    }
+    .title{font-size:15px; margin:0 0 8px; color:#d7e2ff}
+    .muted{color:var(--muted)}
+    .q{font-size:18px; margin:10px 0 12px; line-height:1.35}
+    .choices{display:grid; grid-template-columns:1fr; gap:10px}
+    @media(min-width:700px){
+      .choices{grid-template-columns:1fr 1fr;}
+    }
+    .choice{
+      text-align:left;
+      padding:12px 12px;
+      border-radius:14px;
+      border:1px solid var(--line);
+      background:#0f1730;
+      color:var(--text);
+      font-weight:650;
+      cursor:pointer;
+    }
+    .choice:hover{filter:brightness(1.08)}
+    .choice small{display:block; font-weight:500; color:var(--muted); margin-top:4px}
+    .feedback{
+      margin-top:12px; padding:12px; border-radius:14px; border:1px solid var(--line);
+      background:rgba(255,255,255,.03);
+      display:none;
+    }
+    .feedback.ok{border-color: rgba(61,220,151,.45); background: rgba(61,220,151,.08)}
+    .feedback.bad{border-color: rgba(255,92,122,.45); background: rgba(255,92,122,.08)}
+    .feedback b{display:inline-block; margin-right:6px}
+    .hr{height:1px;background:var(--line); margin:12px 0}
+    .foot{
+      margin-top:12px; color:var(--muted); font-size:12.5px; line-height:1.45;
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 10px; border-radius:999px; border:1px solid var(--line);
+      background:rgba(255,255,255,.03); color:var(--muted); font-size:13px;
+    }
+    .sr-only{position:absolute;left:-9999px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <section class="badge">
+        <h1>QR 1 – Telefon Adabı</h1>
+        <p>
+          Bu QR’da <b>Telefon Adabı</b> ile ilgili kısa bilgi + rastgele bir soru gelir.
+          Soruyu yüksek sesle okuyup cevaplayabilirsiniz.
+        </p>
+      </section>
+
+      <section class="badge gold" aria-label="Altın sayacı">
+        <div>
+          <div class="pill" title="Bu cihazdaki toplam altın (localStorage)">
+            🪙 Toplam Altın: <strong id="goldTotal">0</strong>
+          </div>
+          <div class="muted" style="margin-top:6px;font-size:12.5px;">
+            Doğru: <b>+2</b> • Yanlış: <b>-1</b>
+          </div>
+        </div>
+        <button class="btn" id="resetGoldBtn" type="button" title="Bu cihazdaki altınları sıfırlar">
+          Altını Sıfırla
+        </button>
+      </section>
+    </div>
+
+    <main class="main">
+      <div class="row">
+        <div class="col">
+          <div class="card" aria-label="Kısa bilgi">
+            <p class="title">📘 Kısa Bilgi</p>
+            <p class="muted" id="infoText" style="margin:0; line-height:1.55;">
+              Telefonla konuşurken çevrendekileri rahatsız etmemek dijital adabın bir parçasıdır.
+              Toplu alanlarda kısa, sakin ve saygılı bir iletişim tercih edilmelidir.
+            </p>
+            <div class="hr"></div>
+            <div class="pill" id="readAloudTip">🔊 İpucu: Soruyu sırayla yüksek sesle okuyun.</div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card" aria-label="Soru alanı">
+            <p class="title">❓ Rastgele Soru</p>
+            <div class="q" id="questionText">Yükleniyor…</div>
+
+            <div class="choices" role="group" aria-label="Cevap seçenekleri">
+              <button class="choice" type="button" data-choice="A" id="btnA">A) <span></span><small></small></button>
+              <button class="choice" type="button" data-choice="B" id="btnB">B) <span></span><small></small></button>
+              <button class="choice" type="button" data-choice="C" id="btnC">C) <span></span><small></small></button>
+              <button class="choice" type="button" data-choice="D" id="btnD">D) <span></span><small></small></button>
+            </div>
+
+            <div class="feedback" id="feedbackBox" aria-live="polite"></div>
+
+            <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
+              <button class="btn" id="newQuestionBtn" type="button">Yeni Soru Getir</button>
+              <button class="btn" id="showAnswerBtn" type="button" title="Tartışma sonrası doğru cevabı görmek için">
+                Doğru Cevabı Göster
+              </button>
+            </div>
+
+            <p class="foot">
+              Not: “Toplam Altın” bu telefonda saklanır. İstersen her oyuncu için ayrı cihaz kullanabilir veya
+              öğretmen tek cihazla puanları takip edebilir.
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+<script>
+(() => {
+  // =========================
+  // 1) AYARLAR (puan)
+  // =========================
+  const SCORE_CORRECT = 2;
+  const SCORE_WRONG = -1;
+  const STORAGE_KEY = "digital_etiket_gold_total_v1";
+
+  // =========================
+  // 2) SORU HAVUZU (4 soru)
+  // =========================
+  // Her soruda: text, choices {A,B,C,D}, correct (A/B/C/D), explanation (kısa gerekçe)
+  const QUESTION_POOL = [
+    {
+      text: "Toplu bir ortamda telefonla konuşurken en doğru davranış hangisidir?",
+      choices: {
+        A: "Yüksek sesle konuşurum",
+        B: "Ortamı umursamam",
+        C: "Sessiz ve kısa konuşurum",
+        D: "Hoparlörü açarım"
+      },
+      correct: "C",
+      explanation: "Toplu alanlarda kısa ve sessiz konuşmak çevrendekilere saygıdır."
+    },
+    {
+      text: "Yanında biri varken gelen çağrı için en uygun seçenek hangisi olur?",
+      choices: {
+        A: "Hemen açıp uzun uzun konuşmak",
+        B: "Aramayı reddedip uygun zamanda geri dönmek",
+        C: "Hoparlöre alıp konuşmak",
+        D: "Görüntülü aramaya çevirmek"
+      },
+      correct: "B",
+      explanation: "Yanındaki kişiye saygı için uygun zamanda geri dönmek daha doğrudur."
+    },
+    {
+      text: "Sınıfta / kütüphanede telefonun ses ayarı için hangisi daha uygundur?",
+      choices: {
+        A: "Zil sesi en yüksek olsun",
+        B: "Bildirim sesi açık kalsın",
+        C: "Sessize almak / titreşim kullanmak",
+        D: "Fark etmez"
+      },
+      correct: "C",
+      explanation: "Sessize almak veya titreşim, dikkati dağıtmayı önler."
+    },
+    {
+      text: "Telefon adabına uymak en çok hangi değeri gösterir?",
+      choices: {
+        A: "Gösteriş",
+        B: "Saygı ve empati",
+        C: "Rekabet",
+        D: "Acelecilik"
+      },
+      correct: "B",
+      explanation: "Karşındakini ve çevrendekileri düşünmek saygı ve empatiyi gösterir."
+    }
+  ];
+
+  // =========================
+  // 3) ELEMENTLER
+  // =========================
+  const goldTotalEl = document.getElementById("goldTotal");
+  const resetGoldBtn = document.getElementById("resetGoldBtn");
+  const questionTextEl = document.getElementById("questionText");
+  const feedbackBox = document.getElementById("feedbackBox");
+  const newQuestionBtn = document.getElementById("newQuestionBtn");
+  const showAnswerBtn = document.getElementById("showAnswerBtn");
+
+  const btnMap = {
+    A: document.getElementById("btnA"),
+    B: document.getElementById("btnB"),
+    C: document.getElementById("btnC"),
+    D: document.getElementById("btnD"),
+  };
+
+  // =========================
+  // 4) DURUM
+  // =========================
+  let currentQuestion = null;
+  let answered = false;
+
+  // =========================
+  // 5) ALTIN (localStorage)
+  // =========================
+  function getGold() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const val = Number(raw);
+    return Number.isFinite(val) ? val : 0;
+  }
+  function setGold(val) {
+    localStorage.setItem(STORAGE_KEY, String(val));
+    goldTotalEl.textContent = String(val);
+  }
+  function addGold(delta) {
+    const next = getGold() + delta;
+    setGold(next);
+  }
+
+  // =========================
+  // 6) SORU YÜKLEME
+  // =========================
+  function pickRandomQuestion() {
+    const idx = Math.floor(Math.random() * QUESTION_POOL.length);
+    return QUESTION_POOL[idx];
+  }
+
+  function renderQuestion(q) {
+    currentQuestion = q;
+    answered = false;
+
+    questionTextEl.textContent = q.text;
+
+    for (const key of ["A","B","C","D"]) {
+      const btn = btnMap[key];
+      btn.disabled = false;
+      btn.style.outline = "none";
+      btn.querySelector("span").textContent = q.choices[key];
+      btn.querySelector("small").textContent = ""; // istersen ipucu koyabilirsin
+    }
+
+    feedbackBox.style.display = "none";
+    feedbackBox.classList.remove("ok","bad");
+    feedbackBox.innerHTML = "";
+  }
+
+  function lockChoices() {
+    for (const key of ["A","B","C","D"]) {
+      btnMap[key].disabled = true;
+    }
+  }
+
+  function showFeedback(isCorrect, chosen) {
+    feedbackBox.style.display = "block";
+    feedbackBox.classList.toggle("ok", isCorrect);
+    feedbackBox.classList.toggle("bad", !isCorrect);
+
+    const correct = currentQuestion.correct;
+    const delta = isCorrect ? SCORE_CORRECT : SCORE_WRONG;
+
+    feedbackBox.innerHTML = `
+      <div>
+        <b>${isCorrect ? "✅ Doğru!" : "❌ Yanlış!"}</b>
+        ${isCorrect ? `+${SCORE_CORRECT}` : `${SCORE_WRONG}`} Altın
+      </div>
+      <div style="margin-top:6px;" class="muted">
+        Senin cevabın: <b>${chosen}</b> • Doğru cevap: <b>${correct}</b>
+      </div>
+      <div style="margin-top:8px;">
+        <span class="muted">Gerekçe:</span> ${currentQuestion.explanation}
+      </div>
+    `;
+
+    addGold(delta);
+  }
+
+  // =========================
+  // 7) OLAYLAR
+  // =========================
+  for (const key of ["A","B","C","D"]) {
+    btnMap[key].addEventListener("click", () => {
+      if (!currentQuestion || answered) return;
+      answered = true;
+
+      const isCorrect = (key === currentQuestion.correct);
+      lockChoices();
+
+      // küçük görsel vurgu (istenirse)
+      btnMap[key].style.outline = isCorrect ? "2px solid rgba(61,220,151,.9)" : "2px solid rgba(255,92,122,.9)";
+      btnMap[currentQuestion.correct].style.outline = "2px solid rgba(61,220,151,.9)";
+
+      showFeedback(isCorrect, key);
+    });
+  }
+
+  newQuestionBtn.addEventListener("click", () => {
+    renderQuestion(pickRandomQuestion());
+  });
+
+  showAnswerBtn.addEventListener("click", () => {
+    if (!currentQuestion) return;
+    feedbackBox.style.display = "block";
+    feedbackBox.classList.remove("ok","bad");
+    feedbackBox.innerHTML = `
+      <div><b>✅ Doğru Cevap:</b> <b>${currentQuestion.correct}</b></div>
+      <div style="margin-top:8px;"><span class="muted">Gerekçe:</span> ${currentQuestion.explanation}</div>
+      <div class="muted" style="margin-top:8px;font-size:12.5px;">
+        (Bu buton puan değiştirmez. Tartışma sonrası kontrol amaçlıdır.)
+      </div>
+    `;
+  });
+
+  resetGoldBtn.addEventListener("click", () => {
+    setGold(0);
+  });
+
+  // =========================
+  // 8) BAŞLAT
+  // =========================
+  setGold(getGold());
+  renderQuestion(pickRandomQuestion());
+})();
+</script>
+</body>
+</html>
